@@ -1,0 +1,68 @@
+from flask import Flask, jsonify, request, Response, render_template
+import urllib.request, json, os, base64
+
+app = Flask(__name__)
+CATAAS = "https://cataas.com"
+HEADERS = {"User-Agent": "Mozilla/5.0"}
+
+ICON_B64 = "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"
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+@app.route("/manifest.json")
+def manifest():
+    return jsonify({
+        "name": "Funny Cats",
+        "short_name": "Funny Cats",
+        "start_url": "/",
+        "display": "standalone",
+        "background_color": "#1a1a2e",
+        "theme_color": "#1a1a2e",
+        "icons": [
+            {"src": "/icon.png", "sizes": "192x192", "type": "image/png"},
+            {"src": "/icon.png", "sizes": "512x512", "type": "image/png"}
+        ]
+    })
+
+@app.route("/icon.png")
+def icon():
+    return Response(base64.b64decode(ICON_B64), mimetype="image/png")
+
+@app.route("/next")
+def next_cat():
+    try:
+        req = urllib.request.Request(f"{CATAAS}/cat?json=true", headers=HEADERS)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode())
+        cat_id = data.get("id") or data.get("_id")
+        if not cat_id:
+            return jsonify({"error": "no id returned"}), 500
+        return jsonify({"id": cat_id, "url": f"{CATAAS}/cat/{cat_id}"})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route("/save")
+def save_cat():
+    # Streams the image straight back to whoever is visiting, as a download.
+    # This works the same for every visitor on any device, since nothing
+    # is written to the server's own disk.
+    cat_id = request.args.get("id")
+    if not cat_id:
+        return jsonify({"error": "missing id"}), 400
+    try:
+        req = urllib.request.Request(f"{CATAAS}/cat/{cat_id}", headers=HEADERS)
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            img_bytes = resp.read()
+        return Response(
+            img_bytes,
+            mimetype="image/jpeg",
+            headers={"Content-Disposition": f"attachment; filename=cat_{cat_id}.jpg"}
+        )
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 8080))
+    app.run(host="0.0.0.0", port=port)
