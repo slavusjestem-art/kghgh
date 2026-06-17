@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Funny Cats</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#1a1a2e">
+<link rel="apple-touch-icon" href="/icon.png">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background:#1a1a2e;
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  font-family:sans-serif;
+  color:#fff;
+  overflow:hidden;
+}
+h1 { font-size:1.4rem; margin-bottom:12px; }
+#imgwrap {
+  width:90vw;
+  max-width:420px;
+  height:60vh;
+  background:#0f0f1e;
+  border-radius:18px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  box-shadow:0 8px 30px rgba(0,0,0,.5);
+}
+#catimg { width:100%; height:100%; object-fit:cover; display:none; }
+#spinner { font-size:1.5rem; }
+.btnrow { display:flex; gap:14px; margin-top:20px; }
+button {
+  border:none;
+  border-radius:30px;
+  padding:14px 22px;
+  font-size:1rem;
+  font-weight:600;
+  color:#fff;
+}
+#nextbtn { background:#e94560; }
+#savebtn { background:#0f3460; }
+#toast {
+  position:fixed;
+  bottom:30px;
+  background:#16213e;
+  padding:10px 20px;
+  border-radius:20px;
+  opacity:0;
+  transition:opacity .3s;
+}
+</style>
+</head>
+<body>
+<h1>Funny Cats</h1>
+<div id="imgwrap">
+  <div id="spinner">loading...</div>
+  <img id="catimg">
+</div>
+<div class="btnrow">
+  <button id="nextbtn" onclick="nextCat()">Next Cat</button>
+  <button id="savebtn" onclick="saveCat()">Save Cat</button>
+</div>
+<div id="toast"></div>
+
+<script>
+let currentId = null;
+
+async function nextCat(){
+  const img = document.getElementById('catimg');
+  const spinner = document.getElementById('spinner');
+  img.style.display = 'none';
+  spinner.style.display = 'flex';
+  spinner.textContent = 'loading...';
+  try {
+    const res = await fetch('/next');
+    const data = await res.json();
+    if(data.error){ spinner.textContent = 'retry'; showToast('Error: '+data.error); return; }
+    currentId = data.id;
+    img.onload = () => { spinner.style.display='none'; img.style.display='block'; };
+    img.src = data.url;
+  } catch(e){ showToast('Network error, tap Next to retry'); }
+}
+
+function saveCat(){
+  if(!currentId){ showToast('No cat loaded yet'); return; }
+  showToast('Saving...');
+  window.location.href = '/save?id=' + currentId;
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity = 1;
+  setTimeout(()=>{ t.style.opacity = 0; }, 2500);
+}
+
+nextCat();
+</script>
+</body>
+</html>
